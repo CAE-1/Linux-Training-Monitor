@@ -75,7 +75,7 @@ if (format === "feishu") {
   payload = { content: message };
 } else {
   payload = {
-    source: "ssh-training-monitor",
+    source: "linux-training-monitor",
     project: process.env.MONITOR_PROJECT_NAME || null,
     message,
     verdict,

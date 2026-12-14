@@ -1,19 +1,28 @@
-# SSH Training Monitor（通用只读训练任务监控器）
+# Linux Training Monitor（Linux 通用只读训练任务定时监控器）
 
 [English README](./README.md)
 
-一个 **只读、低 Token 消耗、平台无关、模型无关** 的 GPU / 机器学习训练任务监控小工具。
+一个面向 **Linux 环境** 的 **只读、低 Token 消耗、平台无关、模型无关** 的 GPU / 机器学习训练任务定时监控工具。
 
-* **不绑定任何特定算力/云平台**：只要目标机器支持标准 **SSH 连接**（实验室工作站、云服务器、容器实例、`~/.ssh/config` 跳板机、Slurm 集群，甚至本机 `local`），开箱即用。
+---
+
+## 为什么做这个项目？
+
+目前 **Windows 和 macOS 端的 Codex 已经原生支持定时任务（Automations）**，但 **Linux 端并不支持定时任务**——而绝大多数深度学习工作站、无头 GPU 服务器和 Slurm 训练集群都跑在 Linux 上。
+
+**Linux Training Monitor** 正是为了补齐 **Linux 端无人值守定时巡检训练任务** 这块空白（同时也兼容在 macOS 上通过 SSH 监控远端 Linux 服务器）：
+
+* **不绑定任何特定算力/云平台**：只要目标机器支持标准 **SSH 连接**（实验室工作站、云服务器、容器实例、`~/.ssh/config` 跳板机、Slurm 集群，甚至直接监控 Linux 本机 `local`），开箱即用。
 * **不绑定 ChatGPT / OpenAI**：支持 **纯规则零 LLM 模式**、**任意 OpenAI 兼容接口**（Ollama / vLLM / DeepSeek / OpenRouter / 通义千问 / Gemini 兼容接口 / OpenAI）、**原生 Claude / Gemini API**，也完整兼容 **OpenClaw** 定时 Agent（可用 OpenClaw 配置的任意模型）。
-* **跨平台运行**：纯 Node.js 20+ 零第三方依赖，**Linux 与 macOS 均可直接运行**。
+* **原生对接 Linux 定时调度**：直接配合 Linux `crontab`、`systemd timer` 或 `openclaw cron` 长期稳定运行。
+* **零外部依赖**：纯 Node.js 20+ 与 OpenSSH，无需 `npm install`。
 
 ---
 
 ## 工作原理
 
 ```text
-任意 SSH 服务器 / Slurm 集群 / 本机
+Linux GPU 服务器 / 任意 SSH 主机 / Slurm 集群 / Linux 本机
   （nvidia-smi / rocm-smi、训练进程、tmux/screen、磁盘、Slurm 队列、可选 TensorBoard/Checkpoint 探针）
             │
             │  1. 零推理只读 SSH 采集（scripts/job_monitor_snapshot.mjs）
@@ -25,15 +34,15 @@
             │  2. 压缩低 Token 上下文（scripts/training_monitor_context.mjs）
             ▼
   异常研判引擎（按需任选其一）：
-  - rules             -> 确定性规则判断，零 API 费用（scripts/run_ai_check.mjs）
-  - openai_compatible -> Ollama / vLLM / DeepSeek / OpenRouter / Qwen / OpenAI 等
+  - rules              -> 确定性规则判断，零 API 费用（scripts/run_ai_check.mjs）
+  - openai_compatible  -> Ollama / vLLM / DeepSeek / OpenRouter / Qwen / OpenAI 等
   - anthropic / gemini -> 原生 Claude 或 Gemini REST API
-  - openclaw          -> OpenClaw 隔离定时 Agent（scripts/install_openclaw_monitor_jobs.sh）
+  - openclaw           -> OpenClaw 隔离定时 Agent（scripts/install_openclaw_monitor_jobs.sh）
             │
             │  3. 严格 Schema 校验与 alert_key 去重（scripts/training_monitor_publish.mjs）
             ▼
   可插拔异常通知（仅真实异常才推送，正常进展静默记录）：
-  - 跨平台桌面通知（scripts/notify_desktop.sh：Linux notify-send / macOS 通知中心）
+  - 桌面通知（scripts/notify_desktop.sh：Linux notify-send，亦兼容 macOS 通知中心）
   - 通用 Webhook（scripts/notify_webhook.mjs：飞书、钉钉、企业微信、Slack、Discord、Telegram、自定义 JSON）
   - 任意从 stdin 读取单行消息的自定义通知脚本
 ```
@@ -44,9 +53,9 @@
 
 ## 环境要求
 
+* **Linux**（核心面向环境；亦可在 macOS 上直接运行）
 * **Node.js 20+**（零外部依赖，无需 `npm install`）
 * **OpenSSH**（`ssh`），提前配置好无交互密钥登录（`BatchMode=yes`，支持 `~/.ssh/config` 别名与跳板机）
-* **Linux 或 macOS**
 * *（可选）* 如需托管到 OpenClaw 定时任务，再安装 OpenClaw CLI
 
 ---
@@ -56,8 +65,8 @@
 ### 1. 克隆并复制本地配置模板
 
 ```bash
-git clone https://github.com/CAE-1/ssh-training-monitor.git
-cd ssh-training-monitor
+git clone https://github.com/CAE-1/Linux-Training-Monitor.git
+cd Linux-Training-Monitor
 
 cp config/targets.example.tsv config/targets.tsv
 cp config/monitor_spec.example.json config/monitor_spec.json
@@ -79,7 +88,7 @@ hpc-cluster	slurm	slurm-login-alias	-	-	-
 # local-gpu	local	-	-	-	-
 ```
 
-* `kind` 支持：`ssh`（任意 SSH Linux 服务器）、`slurm`（通过 SSH 连接的 Slurm 登录节点）、`local`（直接监控本机）。
+* `kind` 支持：`ssh`（任意 SSH Linux 服务器）、`slurm`（通过 SSH 连接的 Slurm 登录节点）、`local`（直接监控当前 Linux 本机）。
 * 可选列填 `-` 表示省略（例如已在 `~/.ssh/config` 里配好 `Host`、`Port`、`User`、`IdentityFile` 或 `ProxyJump`）。
 * **不要在文件中存放密码**。
 
@@ -116,12 +125,12 @@ node scripts/run_once.mjs --config config/monitor_spec.json
 
 ---
 
-## 不用 OpenClaw 也能定时跑（`crontab`）
+## 在 Linux 上定时运行（`crontab` / `systemd`）
 
-配合系统 `crontab -e` 每 30 分钟自动巡检一次：
+不依赖 Windows/macOS 桌面端，直接用 Linux 自带 `crontab -e` 每 30 分钟自动巡检一次：
 
 ```cron
-*/30 * * * * /usr/bin/env node /path/to/ssh-training-monitor/scripts/run_once.mjs --config /path/to/ssh-training-monitor/config/monitor_spec.json >> /tmp/training-monitor.log 2>&1
+*/30 * * * * /usr/bin/env node /path/to/Linux-Training-Monitor/scripts/run_once.mjs --config /path/to/Linux-Training-Monitor/config/monitor_spec.json >> /tmp/linux-training-monitor.log 2>&1
 ```
 
 ---
@@ -139,7 +148,7 @@ node scripts/run_once.mjs --config config/monitor_spec.json
 
 默认关闭通知（`notification.enabled: false`），开启后可自由选择通知脚本：
 
-* **桌面通知（`scripts/notify_desktop.sh`）**：自动适配 Linux（`notify-send`）与 macOS（系统通知中心）。
+* **桌面通知（`scripts/notify_desktop.sh`）**：支持 Linux（`notify-send`）及 macOS（系统通知中心）。
 * **通用 Webhook（`scripts/notify_webhook.mjs`）**：通过环境变量 `WEBHOOK_URL` 自动识别并发送至 **飞书 / Lark、钉钉、企业微信、Slack、Discord、Telegram** 或自定义 JSON 接口。
 
 ---

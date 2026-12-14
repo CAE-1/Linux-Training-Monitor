@@ -8,7 +8,7 @@
   },
   "targets_file": "targets.tsv",
   "monitoring": {
-    "state_dir": "~/.local/state/ssh-training-monitor/example-run",
+    "state_dir": "~/.local/state/linux-training-monitor/example-run",
     "interval_minutes": 30,
     "ssh_timeout_seconds": 20,
     "ssh_options": [],
