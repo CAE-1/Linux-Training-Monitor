@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "example-training-run",
+    "root": "/absolute/path/to/project",
+    "current_phase": "Describe the current experiment phase (e.g. SFT stage 1, RL training, eval)",
+    "objective": "Describe what should be running or produced right now"
+  },
+  "targets_file": "targets.tsv",
+  "monitoring": {
+    "state_dir": "~/.local/state/ssh-training-monitor/example-run",
+    "interval_minutes": 30,
+    "ssh_timeout_seconds": 20,
+    "ssh_options": [],
+    "process_regex": "(train|eval|evaluate|rollout|torchrun|deepspeed|accelerate|vllm|python.*train)",
+    "storage_paths": [
+      "/"
+    ],
+    "slurm_user": "your-slurm-user",
+    "slurm_recent_hours": 6
+  },
+  "progress_probe": {
+    "enabled": false,
+    "command": [
+      "../examples/ssh_tensorboard_probe.sh"
+    ],
+    "env": {
+      "PROBE_TARGET_NAME": "gpu-server-1",
+      "PROBE_REMOTE_RUN_DIR": "/path/to/remote/run",
+      "PROBE_STALL_MINUTES": "20",
+      "PROBE_CHECKPOINT_GLOB": "checkpoints/*",
+      "PROBE_COMPLETE_MARKER": ".complete"
+    },
+    "timeout_seconds": 120
+  },
+  "ai": {
+    "enabled": true,
+    "mode": "rules",
+    "prompt_file": "monitor_prompt.md",
+    "provider_notes": "mode supports: rules (zero-LLM), openai_compatible (OpenAI/DeepSeek/Ollama/vLLM/OpenRouter/Gemini-compat), anthropic, gemini, or openclaw",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "api_key_env": "LLM_API_KEY",
+    "model": "",
+    "thinking": "medium",
+    "agent_id": "training-monitor",
+    "consecutive_failures_threshold": 2,
+    "timeout_seconds": 120
+  },
+  "notification": {
+    "enabled": false,
+    "script": "../scripts/notify_desktop.sh",
+    "env": {}
+  },
+  "expected_workloads": [
+    {
+      "target": "gpu-server-1",
+      "role": "training",
+      "expected": "Describe expected GPU usage, processes, and output artifacts"
+    }
+  ],
+  "authority": {
+    "allowed": [
+      "Read-only SSH checks",
+      "Read GPUs, processes, tmux/screen, disk, Slurm, logs, TensorBoard, and artifacts",
+      "Write local monitor state"
+    ],
+    "forbidden": [
+      "Start, stop, cancel, resubmit, or modify workloads",
+      "Modify project code, data, checkpoints, or logs",
+      "Power off or reboot compute instances"
+    ]
+  }
+}

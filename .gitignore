@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+config/targets.tsv
+config/monitor_spec.json
+config/monitor_prompt.md
+.env
+.env.*
+*.local.json
+*.local.tsv
+*.log
+*.tmp
+state/

@@ -1,0 +1,8 @@
+# name	kind	host	port	user	identity_file
+# kind can be: ssh (any SSH-accessible server/GPU box), slurm (Slurm login node over SSH), or local (this machine)
+# Use "-" to omit optional fields (e.g. when host is an alias defined in ~/.ssh/config).
+gpu-server-1	ssh	gpu.example.com	22	ubuntu	-
+lab-workstation	ssh	lab-gpu-alias	-	-	-
+cloud-node	ssh	203.0.113.10	22022	root	~/.ssh/id_ed25519
+hpc-cluster	slurm	slurm-login-alias	-	-	-
+# local-gpu	local	-	-	-	-
